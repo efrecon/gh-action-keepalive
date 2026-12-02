@@ -50,6 +50,17 @@ test_full() {
   assert_on main
 }
 
+test_notice() {
+  make_remote
+  git clone -q "$REMOTE" w
+  cd w
+  GITHUB_ACTIONS_TEST=true assert_status 0 run_activity
+  assert_contains "$LAST_LOG" "::notice::No activity for "
+  assert_contains "$LAST_LOG" "::notice::Pushed activity to main"
+  assert_status 0 run_activity
+  assert_lacks "$LAST_LOG" "::notice::"
+}
+
 test_shallow() {
   make_remote
   _t_head=$(remote_head main)
@@ -331,6 +342,7 @@ test_major_args() {
 
 run_test "recent activity pushes nothing" test_recent
 run_test "full clone pushes activity" test_full
+run_test "activity notices only on GitHub" test_notice
 run_test "shallow clone of another branch pushes activity" test_shallow
 run_test "detached HEAD pushes activity and returns" test_detached
 run_test "unpushed local commits stop the run" test_unpushed
