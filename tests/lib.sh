@@ -99,11 +99,19 @@ assert_status() {
 }
 
 
-# Run activity.sh with the test shell and the given arguments.
-run_script() {
+# Run script $1 with the test shell and the remaining arguments.
+run_sh() {
   # shellcheck disable=SC2086 # TEST_SHELL may carry options, e.g. "bash --posix"
-  $TEST_SHELL "$SCRIPT" "$@"
+  $TEST_SHELL "$@"
 }
+
+
+# Run activity.sh with the test shell and the given arguments.
+run_script() { run_sh "$SCRIPT" "$@"; }
+
+
+# Run cleanup.sh with the test shell and the given arguments.
+run_cleanup() { run_sh "$ROOTDIR/cleanup.sh" "$@"; }
 
 
 # Run activity.sh on the default liveness file, or workflow $1, in the current clone.
