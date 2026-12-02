@@ -187,14 +187,14 @@ _verbose "Default branch: $branch_default, currently on: $branch_current"
 # default branch explicitly. --depth would truncate the history of a full clone.
 refspec="+refs/heads/${branch_default}:refs/remotes/origin/${branch_default}"
 if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-  git fetch --depth=1 origin "$refspec"
+  git fetch --depth=1 origin "$refspec" || _error "Cannot fetch $branch_default from origin"
 else
-  git fetch origin "$refspec"
+  git fetch origin "$refspec" || _error "Cannot fetch $branch_default from origin"
 fi
 
 # Detect number of seconds since latest commit onto the default branch
-date_activity=$(git log -1 --format=%ct "origin/$branch_default")
-[ -n "$date_activity" ] || _error "Cannot find latest commit on $branch_default"
+date_activity=$(git log -1 --format=%ct "origin/$branch_default" 2>/dev/null) ||
+  _error "Cannot find latest commit on $branch_default"
 date_now=$(date +%s)
 elapsed=$(( date_now - date_activity ))
 
