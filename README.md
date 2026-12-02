@@ -57,8 +57,9 @@ GitHub-hosted runners have them all.
 
 ## Tests
 
-`tests/unit.sh` tests the functions of [activity.sh](./activity.sh),
-and `tests/smoke.sh` runs it against a local bare remote, without network access.
+`tests/unit.sh` tests the functions of [activity.sh](./activity.sh).
+`tests/smoke.sh` runs that script against a local bare remote, and [cleanup.sh](./cleanup.sh) on a fake checkout.
+Neither needs network access.
 Both print [TAP] and exit non-zero on failure.
 `TEST_SHELL` picks the shell that runs the script, e.g. `TEST_SHELL=dash dash tests/smoke.sh`.
 The workflow by name tests are skipped without `yq`.

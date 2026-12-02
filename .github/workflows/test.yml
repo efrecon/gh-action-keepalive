@@ -14,14 +14,14 @@ jobs:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
-        run: shellcheck -x -s sh activity.sh tests/*.sh
+        run: shellcheck -x -s sh activity.sh cleanup.sh tests/*.sh
 
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # The shells activity.sh must run under
+        # The shells the scripts must run under
         shell: [dash, busybox sh, bash --posix]
     env:
       TEST_SHELL: ${{ matrix.shell }}

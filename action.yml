@@ -83,16 +83,4 @@ runs:
       if: always()
       shell: bash
       # An embedded repository would be picked up by a later git add in the workspace
-      run: |
-        # Checkout's own cleanup skips a repository without .git/config, so remove the credentials it includes first.
-        # Container entries point at /github/runner_temp, hence matching on the file name only.
-        config=.gh-action-keepalive/.git/config
-        if [ -f "$config" ]; then
-          git config --file "$config" --get-regexp '^include(if\..*)?\.path$' |
-            while read -r _ path; do
-              case "${path##*/}" in
-                git-credentials-*.config) rm -f "$RUNNER_TEMP/${path##*/}";;
-              esac
-            done || true
-        fi
-        rm -rf .gh-action-keepalive
+      run: '"${{ github.action_path }}/cleanup.sh" -v -- .gh-action-keepalive'

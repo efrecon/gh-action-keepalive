@@ -171,6 +171,58 @@ test_workflow_name() {
 }
 
 
+# Make checkout c with credentials in temp/, included the way actions/checkout does, plus an unrelated include.
+make_checkout() {
+  mkdir temp
+  export RUNNER_TEMP="$PWD/temp"
+  unset CLEANUP_TEMP
+  git init -q c
+  _mc_git="$PWD/c/.git"
+  _mc_cred=git-credentials-0123.config
+  touch "temp/$_mc_cred" temp/other.config
+  git -C c config "includeIf.gitdir:$_mc_git.path" "$RUNNER_TEMP/$_mc_cred"
+  git -C c config "includeIf.gitdir:$_mc_git/worktrees/*.path" "$RUNNER_TEMP/$_mc_cred"
+  git -C c config "includeIf.gitdir:/github/workspace/c/.git.path" "/github/runner_temp/$_mc_cred"
+  git -C c config include.path "$RUNNER_TEMP/other.config"
+}
+
+test_cleanup() {
+  make_checkout
+  assert_status 0 run_cleanup -v -- c
+  [ ! -e c ] || fail "checkout not removed"
+  [ ! -e temp/git-credentials-0123.config ] || fail "credentials not removed"
+  [ -f temp/other.config ] || fail "unrelated include removed"
+}
+
+test_cleanup_container() {
+  make_checkout
+  git -C c config --unset-all "includeIf.gitdir:$PWD/c/.git.path"
+  git -C c config --unset-all "includeIf.gitdir:$PWD/c/.git/worktrees/*.path"
+  assert_status 0 run_cleanup -- c
+  [ ! -e temp/git-credentials-0123.config ] || fail "credentials not removed"
+}
+
+test_cleanup_plain() {
+  git init -q c
+  assert_status 0 run_cleanup -- c
+  [ ! -e c ] || fail "checkout not removed"
+  assert_status 0 run_cleanup -- c
+}
+
+test_cleanup_no_temp() {
+  make_checkout
+  unset RUNNER_TEMP
+  assert_status 0 run_cleanup -- c
+  assert_contains "$LAST_LOG" "No credentials directory"
+  [ ! -e c ] || fail "checkout not removed"
+}
+
+test_cleanup_args() {
+  assert_status 1 run_cleanup
+  assert_status 1 run_cleanup -- a b
+}
+
+
 run_test "recent activity pushes nothing" test_recent
 run_test "full clone pushes activity" test_full
 run_test "shallow clone of another branch pushes activity" test_shallow
@@ -180,4 +232,9 @@ run_test "rejected push fails and switches back" test_rejected
 run_test "commit racing the push fails and switches back" test_race_after_pull
 run_test "commit racing the pull is merged" test_race_before_pull
 run_test "workflow found by name is marked" test_workflow_name
+run_test "cleanup removes the checkout and its credentials" test_cleanup
+run_test "cleanup finds credentials from container entries" test_cleanup_container
+run_test "cleanup removes a checkout without credentials" test_cleanup_plain
+run_test "cleanup still removes the checkout without a temp dir" test_cleanup_no_temp
+run_test "cleanup checks the argument count" test_cleanup_args
 finish
