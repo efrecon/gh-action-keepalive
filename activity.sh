@@ -96,6 +96,7 @@ silent() { "$@" >/dev/null 2>&1 </dev/null; }
 # Call the GitHub API for repository path $1, remaining arguments go to curl.
 ghapi() {
   _g_api=$1
+  _g_rc=0
   shift
   curl \
     --silent \
@@ -105,8 +106,10 @@ ghapi() {
     --header "Authorization: token ${ACTIVITY_TOKEN}" \
     --header "Accept: application/vnd.github.v3+json" \
       "$@" \
-      "${ACTIVITY_GHAPI%/}/repos/${_g_api}"
-  unset _g_api
+      "${ACTIVITY_GHAPI%/}/repos/${_g_api}" || _g_rc=$?
+  set -- "$_g_rc"
+  unset _g_api _g_rc
+  return "$1"
 }
 
 
