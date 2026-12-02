@@ -35,12 +35,6 @@ inputs:
       action available at `github.workflow`.
     required: false
     default: "${{ github.token }}"
-  options:
-    required: false
-    deprecationMessage: |
-      This input is deprecated and will be removed in a future version. Use
-      environment variables instead!
-    default: ""
   marker:
     description: |
       Name of workflow to use for activity marker. The default is to have an
