@@ -135,13 +135,16 @@ branch() {
 
 # Print the path of the workflow named $1, or nothing when none matches.
 workflow_lookup() {
+  [ -d "$ACTIVITY_WORKFLOWS_DIR" ] || return 0
+  # No break: draining find keeps it from dying of SIGPIPE, which pipefail would turn into a failure.
   find "$ACTIVITY_WORKFLOWS_DIR" -name '*.yml' -o -name '*.yaml' |
     while IFS= read -r _wl_path; do
-      if [ "$(yq -r '.name // ""' "$_wl_path")" = "$1" ]; then
+      if [ -z "${_wl_found:-}" ] && [ "$(yq -r '.name // ""' "$_wl_path")" = "$1" ]; then
         printf '%s\n' "$_wl_path"
-        break
+        _wl_found=1
       fi
     done
+  unset _wl_path _wl_found
 }
 
 
