@@ -2,7 +2,8 @@ name: release
 
 on:
   release:
-    types: [published]
+    # Unlike published, fires when a prerelease is promoted and never for a prerelease
+    types: [released]
   # Moves the major tag of an existing release, e.g. one published before this workflow
   workflow_dispatch:
     inputs:
@@ -15,8 +16,6 @@ permissions:
 
 jobs:
   major-tag:
-    # A prerelease must not become what users of the major tag run
-    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     steps:
       - name: checkout
