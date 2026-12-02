@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: keepalive
-        uses: efrecon/gh-action-keepalive@main
+        uses: efrecon/gh-action-keepalive@v2
 ```
 
 You can also run the action as an extra step in a workflow that would already be
