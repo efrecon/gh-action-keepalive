@@ -114,6 +114,12 @@ run_script() { run_sh "$SCRIPT" "$@"; }
 run_cleanup() { run_sh "$ROOTDIR/cleanup.sh" "$@"; }
 
 
+# Run major-tag.sh with the test shell and the given arguments, outside GitHub Actions unless the caller says so.
+run_major() {
+  GITHUB_ACTIONS="${GITHUB_ACTIONS_TEST:-}" run_sh "$ROOTDIR/.github/workflows/helpers/major-tag.sh" "$@"
+}
+
+
 # Run activity.sh on the default liveness file, or workflow $1, in the current clone.
 run_activity() {
   ACTIVITY_BRANCH=main ACTIVITY_TIMEOUT="$TIMEOUT" run_script -v -- "${1:-}" owner/repo
