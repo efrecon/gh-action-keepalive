@@ -4,17 +4,13 @@ on:
   release:
     # Unlike published, fires when a prerelease is promoted and never for a prerelease
     types: [released]
-  # Moves the major tag of an existing release, e.g. one published before this workflow
+  # Reconciles the major tags by hand, e.g. for releases published before this workflow
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag, e.g. v2.0.0
-        required: true
 
 permissions:
   contents: write
 
-# Runs one at a time, so a slower run can't move the major tag back to an older release
+# Runs one at a time. A pending run canceled by a newer one loses nothing, since every run reconciles all major tags.
 concurrency:
   group: major-tag
   cancel-in-progress: false
@@ -26,9 +22,11 @@ jobs:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # All tags are needed to find the latest release of the major version
+          # All tags are needed to resolve the releases to commits
           fetch-depth: 0
-      - name: move major tag
+      - name: move major tags
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: .github/workflows/helpers/move-tag.sh -- "$TAG"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' |
+            .github/workflows/helpers/move-tag.sh -
