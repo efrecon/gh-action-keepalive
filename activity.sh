@@ -284,7 +284,7 @@ main() {
   info "No activity for %ss. (> %ss.)" "$_m_elapsed" "$ACTIVITY_TIMEOUT"
 
   # Activity detection at GitHub happens on the default branch.
-  [ "$_m_current" = "$_m_default" ] || switch_default "$_m_default"
+  switch_default "$_m_default"
 
   _m_status=0
   _m_file=$(workflow_path "$1")
