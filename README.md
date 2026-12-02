@@ -51,6 +51,10 @@ always have precedence over the content of the variables. Available variables
 are listed, together with a brief explanation at the beginning of the main
 implementation [script](./activity.sh).
 
+The runner needs `git`, plus `curl` and `jq` to detect the default branch.
+Passing a workflow name as `marker`, e.g. `${{ github.workflow }}`, also needs `yq`.
+GitHub-hosted runners have them all.
+
 ## History
 
 This implementation is the **second** attempt at keeping alive workflows over

@@ -222,9 +222,13 @@ push_activity() {
 
 main() {
   [ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage 1
-  for _m_dep in curl git jq; do
-    silent command -v "$_m_dep" || error "%s command not found" "$_m_dep"
-  done
+  silent command -v git || error "git command not found"
+  # The API, hence curl and jq, is only needed to detect the default branch.
+  if [ -z "$ACTIVITY_BRANCH" ]; then
+    for _m_dep in curl jq; do
+      silent command -v "$_m_dep" || error "%s command not found" "$_m_dep"
+    done
+  fi
   case "$1" in
     "" | *.yml | *.yaml) ;;
     *) silent command -v yq || error "yq command not found, needed to find workflow %s by name" "$1";;
