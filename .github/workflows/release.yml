@@ -12,11 +12,11 @@ permissions:
 
 # Runs one at a time. A pending run canceled by a newer one loses nothing, since every run reconciles all major tags.
 concurrency:
-  group: major-tag
+  group: move-tag
   cancel-in-progress: false
 
 jobs:
-  major-tag:
+  move-tag:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
