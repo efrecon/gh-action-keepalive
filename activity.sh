@@ -173,15 +173,32 @@ workflow_path() {
 # Add, or update, the activity marker with the current date in file $1.
 workflow_mark() {
   _wm_marker=$(printf '# %s %s' "$ACTIVITY_MARKER" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')")
-  if grep -Eq "^#+[[:space:]]+${ACTIVITY_MARKER}" "$1"; then
-    sed -i -E "s/^#+[[:space:]]+${ACTIVITY_MARKER}.*/${_wm_marker}/" "$1"
+  # Literal matching, so the marker may contain any character. No break, to drain grep under pipefail.
+  _wm_line=$(
+    { grep -nF -- "# $ACTIVITY_MARKER" "$1" || true; } |
+      while IFS=: read -r _wm_num _wm_text; do
+        case "$_wm_text" in
+          "# $ACTIVITY_MARKER"*) [ -n "${_wm_found:-}" ] || printf '%s\n' "$_wm_num"; _wm_found=1;;
+        esac
+      done
+  )
+  if [ -n "$_wm_line" ]; then
+    _wm_tmp=$(mktemp)
+    {
+      head -n "$(( _wm_line - 1 ))" "$1"
+      printf '%s\n' "$_wm_marker"
+      tail -n "+$(( _wm_line + 1 ))" "$1"
+    } > "$_wm_tmp"
+    # cat keeps the permissions of the original file
+    cat "$_wm_tmp" > "$1"
+    rm -f "$_wm_tmp"
   else
     # Command substitution strips a final newline, so anything left means it is missing.
     [ -z "$(tail -c 1 "$1")" ] || printf '\n' >> "$1"
     printf '%s\n' "$_wm_marker" >> "$1"
   fi
   info "Marked %s with the current date" "$1"
-  unset _wm_marker
+  unset _wm_marker _wm_line _wm_tmp _wm_num _wm_text _wm_found
 }
 
 
