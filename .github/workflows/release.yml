@@ -1,0 +1,24 @@
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  major-tag:
+    # A prerelease must not become what users of the major tag run
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # All tags are needed to find the latest release of the major version
+          fetch-depth: 0
+      - name: move major tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: .github/workflows/helpers/major-tag.sh -- "$TAG"

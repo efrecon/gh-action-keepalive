@@ -223,6 +223,72 @@ test_cleanup_args() {
 }
 
 
+# Clone the remote into w with releases v2.0.0 on main~2 and v2.1.0, annotated, on main~1, and enter it.
+make_releases() {
+  make_remote
+  git clone -q "$REMOTE" w
+  cd w
+  git tag v2.0.0 main~2
+  git tag -a -m v2.1.0 v2.1.0 main~1
+  git push -q origin --tags
+}
+
+
+# Print the commit of tag $1 in remote.git, or nothing when it is missing.
+remote_tag() {
+  git --git-dir="${REMOTE#file://}" rev-parse -q --verify "refs/tags/$1^{commit}" || true
+}
+
+test_major_latest() {
+  make_releases
+  assert_status 0 run_major -- v2.1.0
+  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
+  assert_eq commit "$(git --git-dir="${REMOTE#file://}" cat-file -t refs/tags/v2)" "v2 type"
+}
+
+test_major_forward() {
+  make_releases
+  git tag v2 v2.0.0
+  git push -q origin v2
+  git tag v2.2.0 main
+  git push -q origin v2.2.0
+  assert_status 0 run_major -- v2.2.0
+  assert_eq "$(git rev-parse main)" "$(remote_tag v2)" "remote v2"
+}
+
+test_major_older() {
+  make_releases
+  git tag v2.0.1 main~2
+  git push -q origin v2.0.1
+  assert_status 0 run_major -v -- v2.0.1
+  assert_contains "$LAST_LOG" "older than v2.1.0"
+  assert_eq "" "$(remote_tag v2)" "remote v2"
+}
+
+test_major_prerelease() {
+  make_releases
+  git tag v2.2.0-rc1 main
+  git push -q origin v2.2.0-rc1
+  assert_status 0 run_major -v -- v2.2.0-rc1
+  assert_contains "$LAST_LOG" "not vX.Y.Z"
+  assert_eq "" "$(remote_tag v2)" "remote v2"
+  assert_status 0 run_major -- v2.1.0
+  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
+}
+
+test_major_notice() {
+  make_releases
+  assert_status 0 run_major -- v2.1.0
+  assert_lacks "$LAST_LOG" "::notice::"
+  GITHUB_ACTIONS_TEST=true assert_status 0 run_major -- v2.1.0
+  assert_contains "$LAST_LOG" "::notice::v2 now points to v2.1.0"
+}
+
+test_major_args() {
+  assert_status 1 run_major
+}
+
+
 run_test "recent activity pushes nothing" test_recent
 run_test "full clone pushes activity" test_full
 run_test "shallow clone of another branch pushes activity" test_shallow
@@ -237,4 +303,10 @@ run_test "cleanup finds credentials from container entries" test_cleanup_contain
 run_test "cleanup removes a checkout without credentials" test_cleanup_plain
 run_test "cleanup still removes the checkout without a temp dir" test_cleanup_no_temp
 run_test "cleanup checks the argument count" test_cleanup_args
+run_test "major tag moves to the latest release" test_major_latest
+run_test "major tag moves forward to a newer release" test_major_forward
+run_test "major tag stays on a patch to an older minor" test_major_older
+run_test "major tag ignores prereleases" test_major_prerelease
+run_test "major tag notices only on GitHub" test_major_notice
+run_test "major tag requires a tag" test_major_args
 finish
