@@ -184,8 +184,13 @@ commit_current=$(git rev-parse HEAD)
 _verbose "Default branch: $branch_default, currently on: $branch_current"
 
 # A shallow checkout only has the ref that triggered the workflow, so fetch the
-# default branch explicitly.
-git fetch --depth=1 origin "+refs/heads/${branch_default}:refs/remotes/origin/${branch_default}"
+# default branch explicitly. --depth would truncate the history of a full clone.
+refspec="+refs/heads/${branch_default}:refs/remotes/origin/${branch_default}"
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+  git fetch --depth=1 origin "$refspec"
+else
+  git fetch origin "$refspec"
+fi
 
 # Detect number of seconds since latest commit onto the default branch
 date_activity=$(git log -1 --format=%ct "origin/$branch_default")
