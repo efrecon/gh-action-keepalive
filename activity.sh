@@ -184,8 +184,10 @@ workflow_mark() {
 # Fetch branch $1 from origin into origin/$1.
 fetch_branch() {
   _fb_refspec="+refs/heads/${1}:refs/remotes/origin/${1}"
-  # --depth would truncate the history of a full clone.
-  if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+  # --depth would truncate the history of a full clone, and would cut a local
+  # branch off the fetched tip, so use it only for a branch we don't have yet.
+  if [ "$(git rev-parse --is-shallow-repository)" = "true" ] &&
+      ! silent git show-ref --verify "refs/heads/$1"; then
     git fetch --depth=1 origin "$_fb_refspec" || error "Cannot fetch %s from origin" "$1"
   else
     git fetch origin "$_fb_refspec" || error "Cannot fetch %s from origin" "$1"
