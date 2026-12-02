@@ -228,6 +228,8 @@ push_activity() {
 
 main() {
   [ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage 1
+  [ "$ACTIVITY_VERBOSE" -ge 0 ] 2>/dev/null ||
+    error "ACTIVITY_VERBOSE must be a level from 0 to 4, not %s" "$ACTIVITY_VERBOSE"
   silent command -v git || error "git command not found"
   # The API, hence curl and jq, is only needed to detect the default branch.
   if [ -z "$ACTIVITY_BRANCH" ]; then
