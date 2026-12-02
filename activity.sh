@@ -177,11 +177,17 @@ fi
 
 # Detect default branch for repository and the one that we are at.
 branch_default=$(branch "$ACTIVITY_REPO")
+[ -n "$branch_default" ] || _error "Cannot detect default branch of $ACTIVITY_REPO"
 branch_current=$(git rev-parse --abbrev-ref HEAD)
 _verbose "Default branch: $branch_default, currently on: $branch_current"
 
+# A shallow checkout only has the ref that triggered the workflow, so fetch the
+# default branch explicitly.
+git fetch --depth=1 origin "+refs/heads/${branch_default}:refs/remotes/origin/${branch_default}"
+
 # Detect number of seconds since latest commit onto the default branch
-date_activity=$(date -d "$(git log -1 --format=%cd --date=iso-strict "$branch_default")" +%s)
+date_activity=$(git log -1 --format=%ct "origin/$branch_default")
+[ -n "$date_activity" ] || _error "Cannot find latest commit on $branch_default"
 date_now=$(date +%s)
 elapsed=$(( date_now - date_activity ))
 
@@ -194,7 +200,7 @@ if [ "$elapsed" -gt "$ACTIVITY_TIMEOUT" ]; then
   # Change to the default branch as this is where activity detection happens at
   # github.
   if [ "$branch_current" != "$branch_default" ]; then
-    git switch "$branch_default"
+    git switch -C "$branch_default" "origin/$branch_default"
   fi
 
   # Resolve workflow id or path to its location on disk. This is the file that
@@ -207,7 +213,7 @@ if [ "$elapsed" -gt "$ACTIVITY_TIMEOUT" ]; then
     # Initialise git and make sure we have all changes
     git config user.name "$ACTIVITY_AUTHOR_NAME"
     git config user.email "$ACTIVITY_AUTHOR_EMAIL"
-    git pull -f
+    git pull -f origin "$branch_default"
 
     # Add/change marker on the workflow file
     workflow_mark "$ACTIVITY_WORKFLOW"
@@ -215,7 +221,7 @@ if [ "$elapsed" -gt "$ACTIVITY_TIMEOUT" ]; then
     # Push the change to git, so to GitHub
     git add "$ACTIVITY_WORKFLOW"
     git commit -m "Forced activity to bypass GH workflows liveness toggling"
-    git push
+    git push origin "HEAD:$branch_default"
     _verbose "Pushed change to git remote"
   fi
 
