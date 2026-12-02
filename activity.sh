@@ -169,6 +169,8 @@ workflow_mark() {
   if grep -Eq "^#+[[:space:]]+${ACTIVITY_MARKER}" "$1"; then
     sed -i -E "s/^#+[[:space:]]+${ACTIVITY_MARKER}.*/${_wm_marker}/" "$1"
   else
+    # Command substitution strips a final newline, so anything left means it is missing.
+    [ -z "$(tail -c 1 "$1")" ] || printf '\n' >> "$1"
     printf '%s\n' "$_wm_marker" >> "$1"
   fi
   info "Marked %s with the current date" "$1"
