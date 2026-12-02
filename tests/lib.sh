@@ -114,9 +114,9 @@ run_script() { run_sh "$SCRIPT" "$@"; }
 run_cleanup() { run_sh "$ROOTDIR/cleanup.sh" "$@"; }
 
 
-# Run major-tag.sh with the test shell and the given arguments, outside GitHub Actions unless the caller says so.
+# Run move-tag.sh with the test shell and the given arguments, outside GitHub Actions unless the caller says so.
 run_major() {
-  GITHUB_ACTIONS="${GITHUB_ACTIONS_TEST:-}" run_sh "$ROOTDIR/.github/workflows/helpers/major-tag.sh" "$@"
+  GITHUB_ACTIONS="${GITHUB_ACTIONS_TEST:-}" run_sh "$ROOTDIR/.github/workflows/helpers/move-tag.sh" "$@"
 }
 
 

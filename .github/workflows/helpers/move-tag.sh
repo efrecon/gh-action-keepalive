@@ -7,10 +7,10 @@ set -eu
 if set -o | grep -q 'pipefail'; then set -o pipefail; fi
 
 # Remote to push the major tag to
-: "${MAJOR_REMOTE:=origin}"
+: "${MOVETAG_REMOTE:=origin}"
 
 # Log level: 0=error, 1=warn, 2=info, 3=debug, 4=trace
-: "${MAJOR_VERBOSE:=1}"
+: "${MOVETAG_VERBOSE:=1}"
 
 
 usage() {
@@ -21,16 +21,16 @@ usage() {
     sed 's/#//' |
     sed -E 's/([a-zA-Z-])\)/-\1/'
   printf \\nEnvironment:\\n
-  set | grep '^MAJOR_' | sed 's/^MAJOR_/    MAJOR_/g'
+  set | grep '^MOVETAG_' | sed 's/^MOVETAG_/    MOVETAG_/g'
   exit "${1:-0}"
 }
 
 while getopts ":r:vh-" opt; do
   case "$opt" in
     r) # Remote to push the major tag to
-      MAJOR_REMOTE=$OPTARG;;
+      MOVETAG_REMOTE=$OPTARG;;
     v) # Increase verbosity each time repeated
-      MAJOR_VERBOSE=$(( MAJOR_VERBOSE + 1 ));;
+      MOVETAG_VERBOSE=$(( MOVETAG_VERBOSE + 1 ));;
     h) # Show this help
       usage 0;;
     -) # End of options, the tag follows
@@ -56,10 +56,10 @@ _log() {
   printf "${_log_fmt}\n" "$@" >&2
   unset _log_fmt
 }
-trace() { [ "$MAJOR_VERBOSE" -ge 4 ] && _log TRC "$@" || true; }
-debug() { [ "$MAJOR_VERBOSE" -ge 3 ] && _log DBG "$@" || true; }
-info()  { [ "$MAJOR_VERBOSE" -ge 2 ] && _log NFO "$@" || true; }
-warn()  { [ "$MAJOR_VERBOSE" -ge 1 ] && _log WRN "$@" || true; }
+trace() { [ "$MOVETAG_VERBOSE" -ge 4 ] && _log TRC "$@" || true; }
+debug() { [ "$MOVETAG_VERBOSE" -ge 3 ] && _log DBG "$@" || true; }
+info()  { [ "$MOVETAG_VERBOSE" -ge 2 ] && _log NFO "$@" || true; }
+warn()  { [ "$MOVETAG_VERBOSE" -ge 1 ] && _log WRN "$@" || true; }
 error() { _log ERR "$@"; exit 1; }
 
 # Log at info level and, when running in GitHub Actions, also annotate the run: notice FORMAT [ARG...]
@@ -119,7 +119,7 @@ main() {
   fi
   _m_major=${1%%.*}
   # Releases published since the checkout may be newer than $1
-  git fetch -q --tags --force "$MAJOR_REMOTE"
+  git fetch -q --tags --force "$MOVETAG_REMOTE"
   _m_latest=$(latest "$_m_major")
   # A patch to an older minor, e.g. v2.0.1 after v2.1.0, leaves the major tag where it is
   if [ "$_m_latest" != "$1" ]; then
@@ -128,7 +128,7 @@ main() {
     return 0
   fi
   git tag -f "$_m_major" "$1^{commit}"
-  git push -f "$MAJOR_REMOTE" "refs/tags/$_m_major"
+  git push -f "$MOVETAG_REMOTE" "refs/tags/$_m_major"
   notice "%s now points to %s" "$_m_major" "$1"
   unset _m_major _m_latest
 }
