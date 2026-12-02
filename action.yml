@@ -82,5 +82,6 @@ runs:
       name: Remove Checkout
       if: always()
       shell: bash
-      # An embedded repository would be picked up by a later git add in the workspace
+      # An embedded repository would be picked up by a later git add in the
+      # workspace
       run: '"${{ github.action_path }}/cleanup.sh" -v -- .gh-action-keepalive'
