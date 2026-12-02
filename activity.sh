@@ -152,7 +152,7 @@ origin_repo() {
 # Print the branch to operate on for repository $1.
 branch() {
   if [ -z "$ACTIVITY_BRANCH" ]; then
-    notice "Detecting default branch for %s at GitHub" "$1"
+    info "Detecting default branch for %s at GitHub" "$1"
     ghapi "$1" | jq -r '.default_branch // empty'
   else
     printf '%s\n' "$ACTIVITY_BRANCH"
@@ -220,7 +220,7 @@ workflow_mark() {
     [ -z "$(tail -c 1 "$1")" ] || printf '\n' >> "$1"
     printf '%s\n' "$_wm_marker" >> "$1"
   fi
-  notice "Marked %s with the current date" "$1"
+  info "Marked %s with the current date" "$1"
   unset _wm_marker _wm_line _wm_tmp _wm_num _wm_text _wm_found
 }
 
@@ -286,14 +286,14 @@ main() {
 
   exec 3>&1
   _m_repo=${2:-"$(origin_repo)"}
-  notice "Operating on %s" "$_m_repo"
+  info "Operating on %s" "$_m_repo"
 
   _m_default=$(branch "$_m_repo") || error "Cannot detect default branch of %s" "$_m_repo"
   [ -n "$_m_default" ] || error "Cannot detect default branch of %s" "$_m_repo"
   _m_current=$(git rev-parse --abbrev-ref HEAD)
   # Pull request and tag runs are on a detached HEAD, where the branch is "HEAD"
   _m_commit=$(git rev-parse HEAD)
-  notice "Default branch: %s, currently on: %s" "$_m_default" "$_m_current"
+  info "Default branch: %s, currently on: %s" "$_m_default" "$_m_current"
 
   # A shallow checkout only has the ref that triggered the workflow.
   fetch_branch "$_m_default"
