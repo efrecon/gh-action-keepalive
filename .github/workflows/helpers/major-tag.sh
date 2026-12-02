@@ -69,9 +69,19 @@ notice() {
     _n_fmt="$1"
     shift
     # shellcheck disable=SC2059 # the format string comes from the caller
-    printf "::notice::${_n_fmt}\n" "$@"
+    printf '::notice::%s\n' "$(escape "$(printf "$_n_fmt" "$@")")"
     unset _n_fmt
   fi
+}
+
+
+# Print $1 escaped for a workflow command, whose runner decodes %, CR and LF.
+escape() {
+  _e_cr=$(printf '\r')
+  printf '%s\n' "$1" |
+    sed -e 's/%/%25/g' -e "s/${_e_cr}/%0D/g" -e '$!s/$/%0A/' |
+    tr -d '\n'
+  unset _e_cr
 }
 
 

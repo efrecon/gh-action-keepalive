@@ -305,6 +305,8 @@ test_major_notice() {
   assert_lacks "$LAST_LOG" "::notice::"
   GITHUB_ACTIONS_TEST=true assert_status 0 run_major -- v2.1.0
   assert_contains "$LAST_LOG" "::notice::v2 now points to v2.1.0"
+  GITHUB_ACTIONS_TEST=true assert_status 0 run_major -- "v2-%0A$(printf 'a\rb')"
+  assert_contains "$LAST_LOG" "::notice::v2-%250Aa%0Db is not vX.Y.Z"
 }
 
 test_major_args() {
