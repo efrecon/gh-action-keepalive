@@ -183,7 +183,7 @@ workflow_mark() {
       done
   )
   if [ -n "$_wm_line" ]; then
-    _wm_tmp=$(mktemp)
+    _wm_tmp=$(mktemp) || return 1
     {
       head -n "$(( _wm_line - 1 ))" "$1"
       printf '%s\n' "$_wm_marker"
