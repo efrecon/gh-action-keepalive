@@ -66,10 +66,13 @@ runs:
         fetch-depth: 1
         # The script pushes with the credentials checkout leaves behind
         token: ${{ inputs.token }}
+        # Keeps the ref and depth of the caller's own checkout untouched
+        path: .gh-action-keepalive
     -
       name: Activity Keeper
       id: activator
       shell: bash
+      working-directory: .gh-action-keepalive
       env:
         ACTIVITY_GHAPI: ${{ github.api_url }}
         ACTIVITY_TIMEOUT: ${{ inputs.timeout }}
@@ -81,3 +84,9 @@ runs:
           -- \
             "$ACTIVITY__MARKER" \
             '${{ github.repository }}'
+    -
+      name: Remove Checkout
+      if: always()
+      shell: bash
+      # An embedded repository would be picked up by a later git add in the workspace
+      run: rm -rf .gh-action-keepalive
