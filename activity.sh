@@ -179,6 +179,8 @@ fi
 branch_default=$(branch "$ACTIVITY_REPO")
 [ -n "$branch_default" ] || _error "Cannot detect default branch of $ACTIVITY_REPO"
 branch_current=$(git rev-parse --abbrev-ref HEAD)
+# Pull request and tag runs are on a detached HEAD, where the branch is "HEAD"
+commit_current=$(git rev-parse HEAD)
 _verbose "Default branch: $branch_default, currently on: $branch_current"
 
 # A shallow checkout only has the ref that triggered the workflow, so fetch the
@@ -225,8 +227,10 @@ if [ "$elapsed" -gt "$ACTIVITY_TIMEOUT" ]; then
     _verbose "Pushed change to git remote"
   fi
 
-  # Change back to the branch that was current if relevant
-  if [ "$branch_current" != "$branch_default" ]; then
+  # Change back to the branch, or detached commit, that was current if relevant
+  if [ "$branch_current" = "HEAD" ]; then
+    git switch --detach "$commit_current"
+  elif [ "$branch_current" != "$branch_default" ]; then
     git switch "$branch_current"
   fi
 fi
