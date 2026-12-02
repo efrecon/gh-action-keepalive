@@ -66,6 +66,24 @@ The workflow by name tests are skipped without `yq`.
 
   [TAP]: https://testanything.org/
 
+## Releases
+
+Publishing a `vX.Y.Z` release moves its major tag, e.g. `v2`, to the latest release of that major version.
+The [release workflow][release] does it, and can be run by hand to set all major tags at once.
+It pushes the tags with the `RELEASE_TOKEN` repository secret,
+a [fine-grained personal access token][pat] with these settings:
+
+- **Repository access:** only this repository.
+- **Contents:** read and write, to push the tags.
+- **Workflows:** read and write, since GitHub refuses a tag that brings workflow changes without it.
+
+Without the secret, the workflow falls back to `GITHUB_TOKEN`,
+which fails as soon as the workflow files differ between two releases.
+Fine-grained tokens expire, so renew the secret before its token does.
+
+  [release]: ./.github/workflows/release.yml
+  [pat]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token
+
 ## History
 
 This implementation is the **second** attempt at keeping alive workflows over

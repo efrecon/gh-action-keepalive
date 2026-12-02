@@ -24,8 +24,8 @@ jobs:
         with:
           # All tags are needed to resolve the releases to commits
           fetch-depth: 0
-          # git push uses this token. GITHUB_TOKEN can't move a tag to a commit whose workflows differ, so
-          # RELEASE_TOKEN is a token with the Contents and Workflows write permissions on this repository.
+          # git push uses this token. GITHUB_TOKEN can't move a tag to a commit whose workflows differ;
+          # the Releases section of the README lists the permissions RELEASE_TOKEN needs instead.
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
       - name: move major tags
         env:
