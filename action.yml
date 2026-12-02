@@ -64,6 +64,8 @@ runs:
       with:
         repository: ${{ github.repository }}
         fetch-depth: 1
+        # The script pushes with the credentials checkout leaves behind
+        token: ${{ inputs.token }}
     -
       name: Activity Keeper
       id: activator
