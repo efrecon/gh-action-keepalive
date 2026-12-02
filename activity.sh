@@ -115,7 +115,8 @@ ghapi() {
 
 # Print the owner/repo of the origin remote, from either an SSH or an HTTPS URL.
 origin_repo() {
-  _or_url=$(git config --get remote.origin.url)
+  _or_url=$(git config --get remote.origin.url) || error "No origin remote, pass OWNER/REPO"
+  _or_url=${_or_url%/}
   _or_url=${_or_url%.git}
   _or_name=${_or_url##*[:/]}
   _or_owner=${_or_url%[:/]*}
