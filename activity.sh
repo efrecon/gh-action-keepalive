@@ -308,4 +308,5 @@ main() {
 }
 
 
-main "$@"
+# Tests source the script for its functions only.
+[ -n "${ACTIVITY_SOURCED:-}" ] || main "$@"
