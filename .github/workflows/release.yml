@@ -31,4 +31,4 @@ jobs:
       - name: move major tag
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: .github/workflows/helpers/major-tag.sh -- "$TAG"
+        run: .github/workflows/helpers/move-tag.sh -- "$TAG"
