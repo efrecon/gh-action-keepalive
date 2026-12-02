@@ -89,6 +89,29 @@ info()  { [ "$ACTIVITY_VERBOSE" -ge 2 ] && _log NFO "$@" || true; }
 warn()  { [ "$ACTIVITY_VERBOSE" -ge 1 ] && _log WRN "$@" || true; }
 error() { _log ERR "$@"; exit 1; }
 
+# Log at info level and, when running in GitHub Actions, also annotate the run: notice FORMAT [ARG...]
+# The annotation goes to fd 3, the script's stdout, so it stays out of captured or piped output.
+notice() {
+  info "$@"
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    _n_fmt="$1"
+    shift
+    # shellcheck disable=SC2059 # the format string comes from the caller
+    printf '::notice::%s\n' "$(escape "$(printf "$_n_fmt" "$@")")" >&3
+    unset _n_fmt
+  fi
+}
+
+
+# Print $1 escaped for a workflow command, whose runner decodes %, CR and LF.
+escape() {
+  _e_cr=$(printf '\r')
+  printf '%s\n' "$1" |
+    sed -e 's/%/%25/g' -e "s/${_e_cr}/%0D/g" -e '$!s/$/%0A/' |
+    tr -d '\n'
+  unset _e_cr
+}
+
 
 silent() { "$@" >/dev/null 2>&1 </dev/null; }
 
@@ -129,7 +152,7 @@ origin_repo() {
 # Print the branch to operate on for repository $1.
 branch() {
   if [ -z "$ACTIVITY_BRANCH" ]; then
-    info "Detecting default branch for %s at GitHub" "$1"
+    notice "Detecting default branch for %s at GitHub" "$1"
     ghapi "$1" | jq -r '.default_branch // empty'
   else
     printf '%s\n' "$ACTIVITY_BRANCH"
@@ -197,7 +220,7 @@ workflow_mark() {
     [ -z "$(tail -c 1 "$1")" ] || printf '\n' >> "$1"
     printf '%s\n' "$_wm_marker" >> "$1"
   fi
-  info "Marked %s with the current date" "$1"
+  notice "Marked %s with the current date" "$1"
   unset _wm_marker _wm_line _wm_tmp _wm_num _wm_text _wm_found
 }
 
@@ -240,7 +263,7 @@ push_activity() {
   git add "$1" || return 1
   git commit -m "Forced activity to bypass GH workflows liveness toggling" || return 1
   git push origin "HEAD:$2" || { warn "Cannot push activity to %s" "$2"; return 1; }
-  info "Pushed activity to %s" "$2"
+  notice "Pushed activity to %s" "$2"
 }
 
 
@@ -261,15 +284,16 @@ main() {
   esac
   [ -n "$ACTIVITY_TOKEN" ] || [ -n "$ACTIVITY_BRANCH" ] || error "No authorization token provided"
 
+  exec 3>&1
   _m_repo=${2:-"$(origin_repo)"}
-  info "Operating on %s" "$_m_repo"
+  notice "Operating on %s" "$_m_repo"
 
   _m_default=$(branch "$_m_repo") || error "Cannot detect default branch of %s" "$_m_repo"
   [ -n "$_m_default" ] || error "Cannot detect default branch of %s" "$_m_repo"
   _m_current=$(git rev-parse --abbrev-ref HEAD)
   # Pull request and tag runs are on a detached HEAD, where the branch is "HEAD"
   _m_commit=$(git rev-parse HEAD)
-  info "Default branch: %s, currently on: %s" "$_m_default" "$_m_current"
+  notice "Default branch: %s, currently on: %s" "$_m_default" "$_m_current"
 
   # A shallow checkout only has the ref that triggered the workflow.
   fetch_branch "$_m_default"
@@ -281,7 +305,7 @@ main() {
     unset _m_dep _m_repo _m_default _m_current _m_commit _m_last _m_elapsed
     return 0
   fi
-  info "No activity for %ss. (> %ss.)" "$_m_elapsed" "$ACTIVITY_TIMEOUT"
+  notice "No activity for %ss. (> %ss.)" "$_m_elapsed" "$ACTIVITY_TIMEOUT"
 
   # Activity detection at GitHub happens on the default branch.
   switch_default "$_m_default"

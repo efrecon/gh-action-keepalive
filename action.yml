@@ -74,7 +74,7 @@ runs:
         ACTIVITY_LIVENESS_PATH: ${{ inputs.liveness }}
         ACTIVITY__MARKER: ${{ inputs.marker }}
       run: |
-        "${{ github.action_path }}/activity.sh" -v \
+        "${{ github.action_path }}/activity.sh" \
           -- \
             "$ACTIVITY__MARKER" \
             '${{ github.repository }}'

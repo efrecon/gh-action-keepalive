@@ -23,6 +23,9 @@ FAILED=0
 STALE=86400
 TIMEOUT=3600
 
+# Scripts annotate GitHub runs only where a test asks for it, through GITHUB_ACTIONS_TEST.
+unset GITHUB_ACTIONS
+
 # Keep the user's and the runner's git configuration out of the tests.
 export HOME="$WORKDIR/home"
 export GIT_CONFIG_NOSYSTEM=1
@@ -122,7 +125,8 @@ run_major() {
 
 # Run activity.sh on the default liveness file, or workflow $1, in the current clone.
 run_activity() {
-  ACTIVITY_BRANCH=main ACTIVITY_TIMEOUT="$TIMEOUT" run_script -v -- "${1:-}" owner/repo
+  GITHUB_ACTIONS="${GITHUB_ACTIONS_TEST:-}" ACTIVITY_BRANCH=main ACTIVITY_TIMEOUT="$TIMEOUT" \
+    run_script -v -- "${1:-}" owner/repo
 }
 
 
