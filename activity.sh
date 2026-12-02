@@ -204,6 +204,12 @@ exit_code=0
 if [ "$elapsed" -gt "$ACTIVITY_TIMEOUT" ]; then
   _verbose "No activity for ${elapsed}s. (> ${ACTIVITY_TIMEOUT}s.)"
 
+  # The push would also publish any unpushed commits of the local default branch
+  if git show-ref --verify --quiet "refs/heads/$branch_default" &&
+      [ -n "$(git rev-list "origin/$branch_default..$branch_default")" ]; then
+    _error "Local $branch_default has unpushed commits, push or drop them first"
+  fi
+
   # Change to the default branch as this is where activity detection happens at
   # github.
   if [ "$branch_current" != "$branch_default" ]; then
