@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
 
+# Runs one at a time, so a slower run can't move the major tag back to an older release
+concurrency:
+  group: major-tag
+  cancel-in-progress: false
+
 jobs:
   major-tag:
     runs-on: ubuntu-latest

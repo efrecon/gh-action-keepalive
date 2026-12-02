@@ -106,6 +106,8 @@ main() {
     return 0
   fi
   _m_major=${1%%.*}
+  # Releases published since the checkout may be newer than $1
+  git fetch -q --tags --force "$MAJOR_REMOTE"
   _m_latest=$(latest "$_m_major")
   # A patch to an older minor, e.g. v2.0.1 after v2.1.0, leaves the major tag where it is
   if [ "$_m_latest" != "$1" ]; then

@@ -265,6 +265,16 @@ test_major_older() {
   assert_eq "" "$(remote_tag v2)" "remote v2"
 }
 
+test_major_newer() {
+  make_releases
+  git clone -q "$REMOTE" ../other
+  git -C ../other tag v2.2.0 main
+  git -C ../other push -q origin v2.2.0
+  assert_status 0 run_major -v -- v2.1.0
+  assert_contains "$LAST_LOG" "older than v2.2.0"
+  assert_eq "" "$(remote_tag v2)" "remote v2"
+}
+
 test_major_prerelease() {
   make_releases
   git tag v2.2.0-rc1 main
@@ -306,6 +316,7 @@ run_test "cleanup checks the argument count" test_cleanup_args
 run_test "major tag moves to the latest release" test_major_latest
 run_test "major tag moves forward to a newer release" test_major_forward
 run_test "major tag stays on a patch to an older minor" test_major_older
+run_test "major tag stays on a release older than the remote's" test_major_newer
 run_test "major tag ignores prereleases" test_major_prerelease
 run_test "major tag notices only on GitHub" test_major_notice
 run_test "major tag requires a tag" test_major_args
