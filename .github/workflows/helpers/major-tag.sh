@@ -86,14 +86,16 @@ is_release() {
 
 # Print the latest vX.Y.Z tag of major version $1, e.g. v2.
 latest() {
+  _l_found=
+  # Reads to the end: leaving early kills git with SIGPIPE when its output fills the pipe
   git tag -l "$1.*" --sort=-v:refname |
     while read -r _l_tag; do
-      if is_release "$_l_tag"; then
+      if [ -z "$_l_found" ] && is_release "$_l_tag"; then
+        _l_found=$_l_tag
         printf '%s\n' "$_l_tag"
-        break
       fi
     done
-  unset _l_tag
+  unset _l_found _l_tag
 }
 
 

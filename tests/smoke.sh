@@ -275,6 +275,19 @@ test_major_newer() {
   assert_eq "" "$(remote_tag v2)" "remote v2"
 }
 
+test_major_many() {
+  make_releases
+  # More tags than a pipe holds, all older than v2.1.0
+  _t_commit=$(git rev-parse main~2)
+  _t_i=1
+  while [ "$_t_i" -lt 20000 ]; do
+    printf 'create refs/tags/v2.0.%s %s\n' "$_t_i" "$_t_commit"
+    _t_i=$(( _t_i + 1 ))
+  done | git update-ref --stdin
+  assert_status 0 run_major -- v2.1.0
+  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
+}
+
 test_major_prerelease() {
   make_releases
   git tag v2.2.0-rc1 main
@@ -317,6 +330,7 @@ run_test "major tag moves to the latest release" test_major_latest
 run_test "major tag moves forward to a newer release" test_major_forward
 run_test "major tag stays on a patch to an older minor" test_major_older
 run_test "major tag stays on a release older than the remote's" test_major_newer
+run_test "major tag survives many tags" test_major_many
 run_test "major tag ignores prereleases" test_major_prerelease
 run_test "major tag notices only on GitHub" test_major_notice
 run_test "major tag requires a tag" test_major_args
