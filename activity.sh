@@ -213,15 +213,16 @@ switch_default() {
 }
 
 
-# Mark file $1 and push the change to branch $2.
+# Mark file $1 and push the change to branch $2. Returns 1 on failure.
 push_activity() {
-  git config user.name "$ACTIVITY_AUTHOR_NAME"
-  git config user.email "$ACTIVITY_AUTHOR_EMAIL"
-  git pull -f origin "$2"
-  workflow_mark "$1"
-  git add "$1"
-  git commit -m "Forced activity to bypass GH workflows liveness toggling"
-  git push origin "HEAD:$2"
+  # Each step returns explicitly: set -e is off when the caller tests the result.
+  git config user.name "$ACTIVITY_AUTHOR_NAME" || return 1
+  git config user.email "$ACTIVITY_AUTHOR_EMAIL" || return 1
+  git pull -f origin "$2" || { warn "Cannot pull %s" "$2"; return 1; }
+  workflow_mark "$1" || { warn "Cannot mark %s" "$1"; return 1; }
+  git add "$1" || return 1
+  git commit -m "Forced activity to bypass GH workflows liveness toggling" || return 1
+  git push origin "HEAD:$2" || { warn "Cannot push activity to %s" "$2"; return 1; }
   info "Pushed activity to %s" "$2"
 }
 
@@ -271,7 +272,8 @@ main() {
   _m_status=0
   _m_file=$(workflow_path "$1")
   if [ -n "$_m_file" ] && [ -f "$_m_file" ]; then
-    push_activity "$_m_file" "$_m_default"
+    # Failures must not skip switching back below.
+    push_activity "$_m_file" "$_m_default" || _m_status=1
   else
     warn "Cannot find workflow %s (looked in %s)" "$1" "$ACTIVITY_WORKFLOWS_DIR"
     _m_status=1
