@@ -241,9 +241,16 @@ remote_tag() {
 
 test_major_latest() {
   make_releases
-  assert_status 0 run_major -- v2.1.0
+  assert_status 0 run_major -- v2.0.0 v2.1.0
   assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
   assert_eq commit "$(git --git-dir="${REMOTE#file://}" cat-file -t refs/tags/v2)" "v2 type"
+}
+
+test_major_stdin() {
+  make_releases
+  printf 'v2.1.0\nv2.0.0\n' > releases.txt
+  assert_status 0 run_major - < releases.txt
+  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
 }
 
 test_major_forward() {
@@ -252,17 +259,27 @@ test_major_forward() {
   git push -q origin v2
   git tag v2.2.0 main
   git push -q origin v2.2.0
-  assert_status 0 run_major -- v2.2.0
+  assert_status 0 run_major -- v2.2.0 v2.0.0 v2.1.0
   assert_eq "$(git rev-parse main)" "$(remote_tag v2)" "remote v2"
 }
 
 test_major_older() {
   make_releases
-  git tag v2.0.1 main~2
+  git tag v2.0.1 main
   git push -q origin v2.0.1
-  assert_status 0 run_major -v -- v2.0.1
-  assert_contains "$LAST_LOG" "older than v2.1.0"
-  assert_eq "" "$(remote_tag v2)" "remote v2"
+  assert_status 0 run_major -- v2.0.0 v2.1.0 v2.0.1
+  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
+}
+
+test_major_all() {
+  make_releases
+  git tag v1.0.0 main~2
+  git tag v1.10.0 main
+  git tag v1.9.0 main~1
+  git push -q origin --tags
+  assert_status 0 run_major -- v1.0.0 v1.9.0 v1.10.0 v2.0.0 v2.1.0
+  assert_eq "$(git rev-parse main)" "$(remote_tag v1)" "remote v1"
+  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
 }
 
 test_major_newer() {
@@ -270,42 +287,40 @@ test_major_newer() {
   git clone -q "$REMOTE" ../other
   git -C ../other tag v2.2.0 main
   git -C ../other push -q origin v2.2.0
-  assert_status 0 run_major -v -- v2.1.0
-  assert_contains "$LAST_LOG" "older than v2.2.0"
-  assert_eq "" "$(remote_tag v2)" "remote v2"
+  assert_status 0 run_major -- v2.1.0 v2.2.0
+  assert_eq "$(git rev-parse main)" "$(remote_tag v2)" "remote v2"
 }
 
-test_major_many() {
+test_major_unchanged() {
   make_releases
-  # More tags than a pipe holds, all older than v2.1.0
-  _t_commit=$(git rev-parse main~2)
-  _t_i=1
-  while [ "$_t_i" -lt 20000 ]; do
-    printf 'create refs/tags/v2.0.%s %s\n' "$_t_i" "$_t_commit"
-    _t_i=$(( _t_i + 1 ))
-  done | git update-ref --stdin
   assert_status 0 run_major -- v2.1.0
-  assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
+  assert_status 0 run_major -v -- v2.1.0
+  assert_contains "$LAST_LOG" "v2 already points to v2.1.0"
+  assert_lacks "$LAST_LOG" "now points"
 }
 
-test_major_prerelease() {
+test_major_skipped() {
   make_releases
   git tag v2.2.0-rc1 main
   git push -q origin v2.2.0-rc1
-  assert_status 0 run_major -v -- v2.2.0-rc1
-  assert_contains "$LAST_LOG" "not vX.Y.Z"
-  assert_eq "" "$(remote_tag v2)" "remote v2"
-  assert_status 0 run_major -- v2.1.0
+  assert_status 0 run_major -v -- v2.2.0-rc1 v2.1.0
+  assert_contains "$LAST_LOG" "v2.2.0-rc1 is not vX.Y.Z"
   assert_eq "$(git rev-parse main~1)" "$(remote_tag v2)" "remote v2"
+}
+
+test_major_missing() {
+  make_releases
+  assert_status 1 run_major -- v2.9.0
+  assert_eq "" "$(remote_tag v2)" "remote v2"
 }
 
 test_major_notice() {
   make_releases
   assert_status 0 run_major -- v2.1.0
   assert_lacks "$LAST_LOG" "::notice::"
-  GITHUB_ACTIONS_TEST=true assert_status 0 run_major -- v2.1.0
+  git push -q origin :refs/tags/v2
+  GITHUB_ACTIONS_TEST=true assert_status 0 run_major -- v2.1.0 "v2-%0A$(printf 'a\rb')"
   assert_contains "$LAST_LOG" "::notice::v2 now points to v2.1.0"
-  GITHUB_ACTIONS_TEST=true assert_status 0 run_major -- "v2-%0A$(printf 'a\rb')"
   assert_contains "$LAST_LOG" "::notice::v2-%250Aa%0Db is not vX.Y.Z"
 }
 
@@ -329,11 +344,14 @@ run_test "cleanup removes a checkout without credentials" test_cleanup_plain
 run_test "cleanup still removes the checkout without a temp dir" test_cleanup_no_temp
 run_test "cleanup checks the argument count" test_cleanup_args
 run_test "major tag moves to the latest release" test_major_latest
+run_test "major tag reads releases from stdin" test_major_stdin
 run_test "major tag moves forward to a newer release" test_major_forward
-run_test "major tag stays on a patch to an older minor" test_major_older
-run_test "major tag stays on a release older than the remote's" test_major_newer
-run_test "major tag survives many tags" test_major_many
-run_test "major tag ignores prereleases" test_major_prerelease
+run_test "major tag stays on the latest minor despite a newer patch" test_major_older
+run_test "major tags of all majors move in one run" test_major_all
+run_test "major tag moves to a release newer than the checkout" test_major_newer
+run_test "major tag already in place is not pushed" test_major_unchanged
+run_test "major tag skips tags that aren't vX.Y.Z" test_major_skipped
+run_test "major tag fails on a release without a tag" test_major_missing
 run_test "major tag notices only on GitHub" test_major_notice
-run_test "major tag requires a tag" test_major_args
+run_test "major tag requires releases" test_major_args
 finish
