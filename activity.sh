@@ -202,7 +202,12 @@ if [ "$elapsed" -gt "$ACTIVITY_TIMEOUT" ]; then
   # Change to the default branch as this is where activity detection happens at
   # github.
   if [ "$branch_current" != "$branch_default" ]; then
-    git switch -C "$branch_default" "origin/$branch_default"
+    # Never reset an existing local branch: it may hold unpushed commits.
+    if git show-ref --verify --quiet "refs/heads/$branch_default"; then
+      git switch "$branch_default"
+    else
+      git switch -c "$branch_default" "origin/$branch_default"
+    fi
   fi
 
   # Resolve workflow id or path to its location on disk. This is the file that
